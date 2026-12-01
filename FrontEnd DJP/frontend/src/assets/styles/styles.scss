@@ -1,0 +1,38 @@
+// Write your overrides
+
+// DJP Eye-friendly Table & Highlight Styles (Light & Dark theme adaptive)
+.djp-table {
+  border-collapse: separate;
+  border-spacing: 0;
+
+  thead tr th {
+    background-color: rgba(var(--v-theme-on-surface), 0.028) !important;
+    color: rgba(var(--v-theme-on-surface), 0.68) !important;
+    border-bottom: 1px solid rgba(var(--v-border-color), 0.12) !important;
+    letter-spacing: 0.5px;
+  }
+
+  tbody tr td {
+    border-bottom: 1px solid rgba(var(--v-border-color), 0.08) !important;
+  }
+}
+
+.table-row-hover {
+  transition: background-color 0.15s ease-in-out;
+
+  &:hover {
+    background-color: rgba(var(--v-theme-primary), 0.04) !important;
+  }
+}
+
+// Global Vuetify Table Soft Hover Override
+.v-table, .v-data-table {
+  tbody tr {
+    transition: background-color 0.15s ease-in-out;
+
+    &:hover:not(.v-data-table__expanded__content):not(.v-data-table-empty-row) {
+      background-color: rgba(var(--v-theme-primary), 0.04) !important;
+    }
+  }
+}
+/* coded by: Hita Pradipta Heroestyo */
