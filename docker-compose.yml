@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: djp-db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-H1t@09122003}
+      POSTGRES_DB: djp_db
+      TZ: Asia/Jakarta
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - "./BackEnd DJP/database:/docker-entrypoint-initdb.d"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d djp_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: "./BackEnd DJP"
+      dockerfile: Dockerfile
+    container_name: djp-backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8088:8088"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-H1t@09122003}
+      DB_NAME: djp_db
+      DB_MST_SO_NAME: mst_so
+      PORT: 8088
+      JWT_SECRET: SMF-DJP-SecretKey-2026-SuperAdmin-SdM1212Jaya
+      TZ: Asia/Jakarta
+    volumes:
+      - "./BackEnd DJP/uploads:/app/uploads"
+
+  frontend:
+    build:
+      context: "./FrontEnd DJP/frontend"
+      dockerfile: Dockerfile
+    container_name: djp-frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  pgdata:

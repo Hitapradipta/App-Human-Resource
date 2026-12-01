@@ -1,0 +1,19 @@
+# Node.js / Frontend
+node_modules/
+dist/
+.pnpm-store/
+
+# Go / Backend binaries
+*.exe
+*.exe~
+djp-backend
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs & temp
+*.log
+scratch/
