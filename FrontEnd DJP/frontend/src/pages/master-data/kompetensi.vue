@@ -10,7 +10,7 @@ interface KompetensiItem {
   created_at?: string
 }
 
-const API_BASE = 'http://localhost:8088'
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8088'
 
 // State
 const listData = ref<KompetensiItem[]>([])
@@ -269,9 +269,6 @@ onMounted(() => {
                 <h5 class="text-h6 font-weight-bold mb-0" style="color: #005690;">
                   Master Data Standar Kompetensi
                 </h5>
-                <VChip size="x-small" color="primary" variant="flat" class="font-weight-bold">
-                  Database Real-time
-                </VChip>
               </div>
               <span class="text-body-2 text-medium-emphasis">
                 Kamus standar kompetensi inti, perilaku, dan teknis yang tersimpan di database <code>mst_kompetensi</code>.

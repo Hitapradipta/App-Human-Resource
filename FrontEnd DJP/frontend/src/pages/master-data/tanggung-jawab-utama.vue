@@ -12,7 +12,7 @@ interface TJUItem {
   kewenangan: string
 }
 
-const API_BASE = 'http://localhost:8088'
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8088'
 
 // State
 const listData = ref<TJUItem[]>([])
@@ -290,9 +290,6 @@ onMounted(() => {
               <h5 class="text-h6 font-weight-bold mb-0" style="color: #005690;">
                 Master Tanggung Jawab Utama (TJU)
               </h5>
-              <VChip size="x-small" color="success" variant="flat" class="font-weight-bold">
-                Terkoneksi Database (tju_import_staging)
-              </VChip>
             </div>
             <span class="text-body-2 text-medium-emphasis">
               Pengelolaan tugas pokok, output, KPI, dan kewenangan jabatan berbasis database PostgreSQL.

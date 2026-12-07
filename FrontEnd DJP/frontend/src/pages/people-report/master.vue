@@ -215,7 +215,7 @@ onMounted(() => {
           <VCol cols="12" md="4">
             <VTextField
               v-model="searchQuery"
-              placeholder="Cari nama, NIK, atau posisi pegawai..."
+              placeholder="Cari nama, NIP, atau posisi pegawai..."
               prepend-inner-icon="tabler-search"
               density="compact"
               variant="outlined"
@@ -282,8 +282,7 @@ onMounted(() => {
                   <div>
                     <div class="font-weight-bold text-body-2 text-high-emphasis">{{ item.nama }}</div>
                     <div class="text-caption text-medium-emphasis">
-                      <span v-if="item.nip" class="me-2 text-primary font-weight-medium">NIP: {{ item.nip }}</span>
-                      <span>NIK: {{ item.nik || '-' }}</span>
+                      <span class="text-primary font-weight-medium">NIP: {{ item.nip || '-' }}</span>
                     </div>
                   </div>
                 </div>

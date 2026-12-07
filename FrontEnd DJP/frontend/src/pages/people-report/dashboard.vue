@@ -916,10 +916,6 @@ onMounted(() => {
                       <span><strong>NIP:</strong> {{ currentReport.nip || '-' }}</span>
                     </div>
                     <div class="d-flex align-center gap-1">
-                      <VIcon icon="tabler-id-badge-2" size="16" color="primary" />
-                      <span><strong>NIK:</strong> {{ currentReport.nik || currentReport.no_karyawan || '-' }}</span>
-                    </div>
-                    <div class="d-flex align-center gap-1">
                       <VIcon icon="tabler-calendar" size="16" color="primary" />
                       <span><strong>Tanggal Join:</strong> {{ currentReport.tanggal_first_join || '-' }}</span>
                     </div>

@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import OrgNode, { type SOTreeNode } from '@/components/djp/OrgNode.vue'
 
 const router = useRouter()
-const API_BASE = 'http://localhost:8088'
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8088'
 
 // Year & SKD Selection
 const skdList = ref<any[]>([])

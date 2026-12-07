@@ -488,7 +488,7 @@ const fetchJobTitles = async () => {
   }
   catch (err: any) {
     console.error('Gagal mengambil daftar dokumen DJP:', err)
-    errorMessage.value = 'Gagal terhubung ke backend DJP. Pastikan server berjalan di http://localhost:8088.'
+    errorMessage.value = 'Gagal terhubung ke backend DJP. Pastikan server backend sedang berjalan.'
   }
   finally {
     isLoadingList.value = false
