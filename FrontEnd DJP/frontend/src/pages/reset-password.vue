@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { themeConfig } from '@themeConfig'
+import { supabase, isSupabaseConfigured } from '@/utils/supabase'
 
 definePage({
   meta: {
@@ -10,11 +11,8 @@ definePage({
   },
 })
 
-const route = useRoute()
 const router = useRouter()
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8088'
 
-const token = ref(String(route.query.token || ''))
 const isValidatingToken = ref(true)
 const isTokenValid = ref(false)
 const userEmail = ref('')
@@ -37,26 +35,40 @@ const showToast = (message: string, color: 'success' | 'error' = 'success') => {
 }
 
 const verifyToken = async () => {
-  if (!token.value) {
+  if (!isSupabaseConfigured || !supabase) {
     isValidatingToken.value = false
     isTokenValid.value = false
-    errorMessage.value = 'Tautan reset password tidak valid atau tidak memiliki token.'
+    errorMessage.value = 'Konfigurasi Supabase belum diisi di .env'
     return
   }
 
   try {
-    const res = await fetch(`${API_BASE}/api/auth/verify-reset-token?token=${encodeURIComponent(token.value)}`)
-    const json = await res.json()
-    if (json.success && json.data) {
-      isTokenValid.value = true
-      userEmail.value = json.data.email
-    } else {
+    const { data, error } = await supabase.auth.getSession()
+    if (error) {
       isTokenValid.value = false
-      errorMessage.value = json.message || 'Tautan reset password sudah kedaluwarsa atau tidak valid.'
+      errorMessage.value = error.message || 'Tautan reset password sudah kedaluwarsa atau tidak valid.'
+    } else if (data.session) {
+      isTokenValid.value = true
+      userEmail.value = data.session.user?.email || ''
+    } else {
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'PASSWORD_RECOVERY' && session) {
+          isTokenValid.value = true
+          userEmail.value = session.user?.email || ''
+          isValidatingToken.value = false
+        }
+      })
+      setTimeout(() => {
+        if (!isTokenValid.value) {
+          isValidatingToken.value = false
+          errorMessage.value = 'Tautan reset password tidak valid atau sudah kedaluwarsa.'
+        }
+      }, 1500)
+      return
     }
   } catch (err) {
     isTokenValid.value = false
-    errorMessage.value = 'Gagal memverifikasi tautan reset password. Periksa koneksi backend.'
+    errorMessage.value = 'Gagal memverifikasi tautan reset password.'
   } finally {
     isValidatingToken.value = false
   }
@@ -88,23 +100,21 @@ const handleResetSubmit = async () => {
 
   isSubmitting.value = true
   try {
-    const res = await fetch(`${API_BASE}/api/auth/reset-password-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        token: token.value,
-        new_password: newPassword.value,
-      }),
+    if (!supabase) {
+      showToast('Konfigurasi Supabase belum tersedia', 'error')
+      return
+    }
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword.value,
     })
-    const json = await res.json()
-    if (json.success) {
+    if (!error) {
       isSuccess.value = true
       showToast('Password berhasil diperbarui!', 'success')
       setTimeout(() => {
         router.push('/login')
       }, 2500)
     } else {
-      showToast(json.message || 'Gagal mengubah password', 'error')
+      showToast(error.message || 'Gagal mengubah password', 'error')
     }
   } catch (err) {
     showToast('Terjadi kesalahan saat memproses reset password', 'error')

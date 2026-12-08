@@ -4,6 +4,7 @@ import authV1BottomShape from '@images/svg/auth-v1-bottom-shape.svg?raw'
 import authV1TopShape from '@images/svg/auth-v1-top-shape.svg?raw'
 import { VNodeRenderer } from '@layouts/components/VNodeRenderer'
 import { themeConfig } from '@themeConfig'
+import { supabase, isSupabaseConfigured } from '@/utils/supabase'
 import { VForm } from 'vuetify/components/VForm'
 
 // import { RecaptchaV2 } from 'vue3-recaptcha-v2'
@@ -201,8 +202,16 @@ const openForgotModal = () => {
 }
 
 const handleSendResetLink = async () => {
-  if (!forgotEmailInput.value.trim()) {
-    snackBarText.value = 'Silakan masukkan Email atau Username Anda'
+  const email = forgotEmailInput.value.trim()
+  if (!email) {
+    snackBarText.value = 'Silakan masukkan Email Anda'
+    snackBarColour.value = 'error'
+    isSnackbarVisible.value = true
+    return
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    snackBarText.value = 'Konfigurasi Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) belum diisi di .env'
     snackBarColour.value = 'error'
     isSnackbarVisible.value = true
     return
@@ -210,22 +219,17 @@ const handleSendResetLink = async () => {
 
   isSendingResetLink.value = true
   try {
-    const res = await fetch('http://localhost:8088/api/auth/request-reset', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: forgotEmailInput.value.trim(),
-      }),
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
     })
-    const json = await res.json()
-    if (json.success && json.data) {
-      resetLinkResult.value = json.data
-      snackBarText.value = 'Tautan reset password berhasil dibuat!'
-      snackBarColour.value = 'success'
+    if (error) {
+      snackBarText.value = error.message || 'Gagal mengirim tautan reset password'
+      snackBarColour.value = 'error'
       isSnackbarVisible.value = true
     } else {
-      snackBarText.value = json.message || 'Gagal membuat tautan reset password'
-      snackBarColour.value = 'error'
+      resetLinkResult.value = { email, sentViaSupabase: true }
+      snackBarText.value = 'Tautan reset password telah dikirim ke email Anda!'
+      snackBarColour.value = 'success'
       isSnackbarVisible.value = true
     }
   } catch (err) {
