@@ -429,12 +429,41 @@ const getStandardTargetForImprovement = (imp: ImprovementItem) => {
 }
 
 // Dynamically calculated improvements with mst_jabatan_kompetensi_target and calculated gaps
+const asesmenActualMap = ref<Record<string, number>>({})
+
+watch(() => currentReport.value?.nama, async (nama) => {
+  asesmenActualMap.value = {}
+  if (!nama) return
+  try {
+    const res = await fetch(`${API_BASE}/api/asesmen-kompetensi/by-employee?nama=${encodeURIComponent(nama)}`)
+    const json = await res.json()
+    if (json.success && Array.isArray(json.data)) {
+      const map: Record<string, number> = {}
+      for (const item of json.data) {
+        if (item.level_aktual !== null && item.level_aktual !== undefined) {
+          const k1 = item.kode_kompetensi ? String(item.kode_kompetensi).trim().toUpperCase() : ''
+          const k2 = item.nama_kompetensi ? String(item.nama_kompetensi).trim().toUpperCase() : ''
+          if (k1 && map[k1] === undefined) map[k1] = Number(item.level_aktual)
+          if (k2 && map[k2] === undefined) map[k2] = Number(item.level_aktual)
+        }
+      }
+      asesmenActualMap.value = map
+    }
+  }
+  catch (err) {
+    console.error('Gagal mengambil asesmen kompetensi:', err)
+  }
+}, { immediate: true })
+
 const calculatedImprovements = computed(() => {
   if (!currentReport.value || !currentReport.value.improvements) return []
   return currentReport.value.improvements.map((imp, idx) => {
     const std = getStandardTargetForImprovement(imp)
     const targetLevel = std.level_target
-    const actualLevel = imp.level_aktual ?? (targetLevel > 1 ? targetLevel - 1 : 1)
+    const kodeKey = (std.kode_kompetensi || '').trim().toUpperCase()
+    const namaKey = (std.nama_kompetensi || imp.area_of_improvement || '').trim().toUpperCase()
+    const dbActual = asesmenActualMap.value[kodeKey] ?? asesmenActualMap.value[namaKey]
+    const actualLevel = dbActual ?? imp.level_aktual ?? (targetLevel > 1 ? targetLevel - 1 : 1)
     const rawGap = Math.max(0, targetLevel - actualLevel)
     const gap = Number(rawGap.toFixed(1))
 
@@ -507,7 +536,9 @@ const fetchTargetCompetencies = async (jabatan: string) => {
 // Computed Filtered Trainings
 const filteredTrainings = computed(() => {
   if (!currentReport.value || !currentReport.value.trainings) return []
-  let list = currentReport.value.trainings
+  let list = currentReport.value.trainings.filter(
+    t => !(t.judul_pelatihan || t.nama_pelatihan || '').toLowerCase().includes('biaya tambahan'),
+  )
 
   if (selectedTrainingYear.value !== 'ALL') {
     list = list.filter(t => t.tahun_anggaran === selectedTrainingYear.value)
@@ -565,19 +596,20 @@ const fetchEmployeeList = async () => {
         divisi: i.divisi,
         foto: i.foto,
         nik: i.nik,
+        nip: i.nip,
       }))
 
       // Access control: if not admin, restrict to logged-in user profile only
       if (!isAdmin.value && currentUser.value) {
         const userFullName = String(currentUser.value.name || currentUser.value.full_name || '').toLowerCase().trim()
-        const userNik = String(currentUser.value.nik || '').trim()
+        const userNip = String(currentUser.value.nip || currentUser.value.nik || '').trim()
         const userUsername = String(currentUser.value.username || '').toLowerCase().trim()
 
         const ownProfile = allItems.find((e: any) => {
+          const empNip = String(e.nip || e.nik || '').trim()
+          if (userNip && empNip) return empNip === userNip
           const empNama = String(e.nama || '').toLowerCase().trim()
-          const empNik = String(e.nik || '').trim()
           return (
-            (userNik && empNik && (empNik.includes(userNik) || userNik.includes(empNik))) ||
             (userFullName && (empNama.includes(userFullName) || userFullName.includes(empNama))) ||
             (userUsername && empNama.includes(userUsername))
           )
@@ -587,11 +619,9 @@ const fetchEmployeeList = async () => {
           employeeList.value = [ownProfile]
           selectedEmployeeId.value = ownProfile.id
         } else {
-          // Fallback if not found by name/nik: keep first item as view only
-          employeeList.value = allItems.length > 0 ? [allItems[0]] : []
-          if (employeeList.value.length > 0) {
-            selectedEmployeeId.value = employeeList.value[0].id
-          }
+          // Never fall back to another employee's profile
+          employeeList.value = []
+          selectedEmployeeId.value = null
         }
       } else {
         // Admin: can see all employees

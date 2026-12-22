@@ -263,7 +263,7 @@ onMounted(() => {
         <div class="d-flex align-center gap-3 flex-grow-1" style="max-width: 450px;">
           <VTextField
             v-model="searchQuery"
-            placeholder="Cari nama, NIP, NIK, username, divisi..."
+            placeholder="Cari nama, NIP, username, divisi..."
             prepend-inner-icon="tabler-search"
             density="compact"
             variant="outlined"
@@ -303,7 +303,7 @@ onMounted(() => {
           <tr>
             <th class="font-weight-bold" style="width: 60px;">ID</th>
             <th class="font-weight-bold">Nama Pegawai & Username</th>
-            <th class="font-weight-bold">NIP / NIK</th>
+            <th class="font-weight-bold">NIP</th>
             <th class="font-weight-bold">Jabatan & Divisi</th>
             <th class="text-center font-weight-bold">Status Login</th>
             <th class="text-center font-weight-bold">Aksi Akses</th>
@@ -332,8 +332,7 @@ onMounted(() => {
               </div>
             </td>
             <td>
-              <div class="text-body-2 font-weight-medium">NIP: {{ u.nip || '-' }}</div>
-              <div class="text-caption text-medium-emphasis">NIK: {{ u.nik || '-' }}</div>
+              <div class="text-body-2 font-weight-medium">{{ u.nip || '-' }}</div>
             </td>
             <td>
               <div class="text-body-2 font-weight-medium">{{ u.job_title || '-' }}</div>

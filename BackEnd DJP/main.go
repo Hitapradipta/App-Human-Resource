@@ -109,6 +109,8 @@ func main() {
 	// Realisasi Training APIs
 	_ = pegawaiService.EnsureRealisasiTrainingTable()
 	mux.HandleFunc("/api/realisasi-training/list", pegawaiController.GetRealisasiTrainingList)
+	mux.HandleFunc("/api/realisasi-training/plafon", pegawaiController.GetPlafonTrainingList)
+	mux.HandleFunc("/api/asesmen-kompetensi/by-employee", pegawaiController.GetAsesmenActualByEmployee)
 	mux.HandleFunc("/api/realisasi-training/years", pegawaiController.GetRealisasiTrainingYears)
 	mux.HandleFunc("/api/realisasi-training/summary", pegawaiController.GetRealisasiTrainingSummary)
 	mux.HandleFunc("/api/realisasi-training/create", pegawaiController.CreateRealisasiTraining)
@@ -126,6 +128,8 @@ func main() {
 	mux.HandleFunc("/api/shl/delete", pegawaiController.DeleteShl)
 
 	// Admin User Access & Security APIs
+	_ = pegawaiService.EnsureAccessLogTable()
+	mux.HandleFunc("/api/admin/access-logs", pegawaiController.GetAccessLogs)
 	mux.HandleFunc("/api/admin/users", pegawaiController.GetAdminUsers)
 	mux.HandleFunc("/api/admin/users/status", pegawaiController.ToggleUserStatus)
 	mux.HandleFunc("/api/admin/users/reset-password", pegawaiController.AdminResetPassword)

@@ -23,8 +23,15 @@ RUN apk --no-cache add ca-certificates tzdata
 
 # Copy binary dan folder uploads jika ada
 COPY --from=builder /app/djp-backend .
-RUN mkdir -p /app/uploads
+RUN mkdir -p /app/uploads && \
+    addgroup -S appgroup && adduser -S appuser -G appgroup && \
+    chown -R appuser:appgroup /app
+
+USER appuser
 
 EXPOSE 8088
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD nc -z localhost 8088 || exit 1
 
 CMD ["./djp-backend"]

@@ -1175,9 +1175,18 @@ const handlePrint = () => {
   `)
   iframeDoc.close()
 
+  const originalTitle = document.title
+  const printTitle = `Distinct Job Profile - ${sanitizeJobTitleFilename(selectedDJP.value.job_title)}`
+  const restoreTitle = () => {
+    document.title = originalTitle
+  }
+
   // Berikan waktu sejenak agar logo dan rendering dokumen selesai sebelum trigger print
   setTimeout(() => {
     isPrinting.value = false
+    document.title = printTitle
+    window.addEventListener('afterprint', restoreTitle, { once: true })
+    iframe.contentWindow?.addEventListener('afterprint', restoreTitle, { once: true })
     try {
       iframe.contentWindow?.focus()
       iframe.contentWindow?.print()
@@ -1186,6 +1195,7 @@ const handlePrint = () => {
       console.error('Iframe print failed, falling back to window.print():', e)
       window.print()
     }
+    setTimeout(restoreTitle, 5000)
   }, 400)
 }
 

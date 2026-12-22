@@ -181,12 +181,45 @@ func (c *PegawaiController) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ipAddr := r.Header.Get("X-Forwarded-For")
+	if ipAddr == "" {
+		ipAddr = r.Header.Get("X-Real-IP")
+	}
+	if ipAddr == "" {
+		ipAddr = r.RemoteAddr
+	}
+	userAgent := r.UserAgent()
+
 	loginRes, err := c.service.Login(identifier, password)
 	if err != nil {
+		c.service.RecordAccessLog(model.AppAccessLog{
+			Username:  identifier,
+			IPAddress: ipAddr,
+			UserAgent: userAgent,
+			Status:    "FAILED",
+		})
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(response.Error("Login gagal: " + err.Error()))
 		return
 	}
+
+	userID, _ := loginRes.UserData["id"].(int)
+	username, _ := loginRes.UserData["username"].(string)
+	fullName, _ := loginRes.UserData["name"].(string)
+	email, _ := loginRes.UserData["email"].(string)
+	roleName, _ := loginRes.UserData["role"].(string)
+	divisi, _ := loginRes.UserData["divisi"].(string)
+	c.service.RecordAccessLog(model.AppAccessLog{
+		UserID:    userID,
+		Username:  username,
+		FullName:  fullName,
+		Email:     email,
+		RoleName:  roleName,
+		Divisi:    divisi,
+		IPAddress: ipAddr,
+		UserAgent: userAgent,
+		Status:    "SUCCESS",
+	})
 
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(loginRes)
@@ -1730,5 +1763,37 @@ func (c *PegawaiController) SaveUserPermissions(w http.ResponseWriter, r *http.R
 	}
 
 	json.NewEncoder(w).Encode(response.Success("Hak akses menu pegawai berhasil disimpan", nil))
+}
+
+// GetAccessLogs handles GET /api/admin/access-logs
+func (c *PegawaiController) GetAccessLogs(w http.ResponseWriter, r *http.Request) {
+	enableCORS(w)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		json.NewEncoder(w).Encode(response.Error("Method not allowed"))
+		return
+	}
+
+	search := r.URL.Query().Get("search")
+	status := r.URL.Query().Get("status")
+	limit := 200
+	if lStr := r.URL.Query().Get("limit"); lStr != "" {
+		if parsed, err := strconv.Atoi(lStr); err == nil && parsed > 0 {
+			limit = parsed
+		}
+	}
+
+	logs, err := c.service.GetAccessLogs(search, status, limit)
+	if err != nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(response.Error(err.Error()))
+		return
+	}
+
+	json.NewEncoder(w).Encode(response.Success("Data log akses berhasil dimuat", logs))
 }
 // coded by: Hita Pradipta Heroestyo

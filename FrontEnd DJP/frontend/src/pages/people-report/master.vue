@@ -125,12 +125,13 @@ const fetchData = async () => {
     if (json.success && json.data) {
       let resultItems = json.data.items || []
       if (!isAdmin.value && currentUser.value) {
+        const uNip = String(currentUser.value.nip || currentUser.value.nik || '').trim()
         const uName = String(currentUser.value.name || currentUser.value.full_name || '').toLowerCase()
-        const uNik = String(currentUser.value.nik || '').trim()
         resultItems = resultItems.filter((i: any) => {
+          const empNip = String(i.nip || i.nik || '').trim()
           const empNama = String(i.nama || '').toLowerCase()
-          const empNik = String(i.nik || '').trim()
-          return (uNik && empNik && empNik.includes(uNik)) || (uName && empNama.includes(uName))
+          if (uNip) return empNip === uNip
+          return Boolean(uName && empNama.includes(uName))
         })
       }
       items.value = resultItems
@@ -453,7 +454,7 @@ onMounted(() => {
               </div>
               <VCard variant="outlined" class="pa-3 mb-4">
                 <div v-if="selectedDetail.trainings && selectedDetail.trainings.length > 0">
-                  <div v-for="tr in selectedDetail.trainings" :key="tr.id" class="mb-1 text-caption d-flex justify-space-between">
+                  <div v-for="tr in selectedDetail.trainings.filter(t => !(t.nama_pelatihan || t.judul_pelatihan || '').toLowerCase().includes('biaya tambahan'))" :key="tr.id" class="mb-1 text-caption d-flex justify-space-between">
                     <span>{{ tr.nama_pelatihan }}</span>
                     <span class="font-weight-bold text-primary">{{ tr.tahun_anggaran }}</span>
                   </div>

@@ -5,7 +5,7 @@ import { onMounted } from 'vue'
 const router = useRouter()
 
 onMounted(() => {
-  router.replace({ name: 'master-data-tanggung-jawab-utama' })
+  router.replace({ name: 'master-data-struktur-organisasi' })
 })
 </script>
 

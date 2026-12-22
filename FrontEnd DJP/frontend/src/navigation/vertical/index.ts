@@ -1,6 +1,11 @@
 export const djpNav = [
   { heading: 'MODUL APLIKASI' },
   {
+    title: 'Struktur Organisasi',
+    to: { name: 'master-data-struktur-organisasi' },
+    icon: { icon: 'tabler-sitemap' },
+  },
+  {
     title: 'DJP',
     icon: { icon: 'tabler-file-description' },
     children: [
@@ -8,11 +13,6 @@ export const djpNav = [
         title: 'Master Data DJP',
         icon: { icon: 'tabler-database' },
         children: [
-          {
-            title: 'Struktur Organisasi',
-            to: { name: 'master-data-struktur-organisasi' },
-            icon: { icon: 'tabler-sitemap' },
-          },
           {
             title: 'Tanggung Jawab Utama',
             to: { name: 'master-data-tanggung-jawab-utama' },
@@ -89,21 +89,43 @@ export const djpNav = [
     icon: { icon: 'tabler-report-analytics' },
     children: [
       {
-        title: 'Dashboard',
-        to: { name: 'realisasi-training', query: { view: 'dashboard' } },
-        icon: { icon: 'tabler-chart-bar' },
-      },
-      {
         title: 'Master Data',
         to: { name: 'realisasi-training', query: { view: 'masterdata' } },
         icon: { icon: 'tabler-database' },
       },
+      {
+        title: 'Dashboard',
+        icon: { icon: 'tabler-chart-bar' },
+        children: [
+          {
+            title: 'Pelatihan & Sertifikasi',
+            to: { name: 'realisasi-training-dashboard' },
+            icon: { icon: 'tabler-certificate' },
+          },
+        ],
+      },
     ],
   },
   {
-    title: 'Manajemen Akses User',
-    icon: { icon: 'tabler-shield-lock' },
-    to: { name: 'user-management-user-list' },
+    title: 'ADMIN',
+    icon: { icon: 'tabler-shield-cog' },
+    children: [
+      {
+        title: 'Manajemen Akses User',
+        icon: { icon: 'tabler-shield-lock' },
+        to: { name: 'user-management-user-list' },
+      },
+      {
+        title: 'Log History',
+        icon: { icon: 'tabler-history' },
+        to: { name: 'user-management-log-history' },
+      },
+      {
+        title: 'Data Karyawan',
+        icon: { icon: 'tabler-users' },
+        to: { name: 'user-management-data-karyawan' },
+      },
+    ],
   },
 ]
 

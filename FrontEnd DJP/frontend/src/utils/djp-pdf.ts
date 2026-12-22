@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
 import * as JSZipModule from 'jszip'
+import smfLogo from '@images/logo-smf-orig.svg'
 
 const JSZip = (JSZipModule as any).default || JSZipModule
 
@@ -377,7 +378,7 @@ export function renderDJPPdfHtml(djp: DJPDetail): string {
     <div class="djp-page" id="djp-pdf-page-1">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
         <div>
-          <img src="${SMF_LOGO_BASE64}" alt="SMF Logo" style="height: 52px; width: auto;" />
+          <img src="${smfLogo}" alt="SMF Logo" style="height: 52px; width: auto;" />
         </div>
         <div>
           <table class="djp-approval-table">
@@ -569,7 +570,10 @@ export function renderDJPPdfHtml(djp: DJPDetail): string {
           </table>
         </div>
       </div>
+    </div>
 
+    <!-- PAGE 4: KOMPETENSI -->
+    <div class="djp-page" id="djp-pdf-page-4">
       <div class="djp-section-header">KOMPETENSI <span style="font-style: italic; font-weight: normal; text-transform: lowercase;">Competency</span></div>
       <div class="djp-section-desc">Standar kompetensi dan tingkat kecakapan (level) yang dipersyaratkan</div>
       ${kompetensiRows ? `
@@ -607,8 +611,19 @@ export async function buildDJPPdf(djp: DJPDetail): Promise<jsPDF> {
   document.body.appendChild(container)
 
   try {
-    // Wait for DOM to finish settling and any image load
+    // Wait for DOM to finish settling and all images to load/decode
     await new Promise(resolve => setTimeout(resolve, 80))
+    const images = Array.from(container.querySelectorAll('img'))
+    await Promise.all(
+      images.map(img =>
+        img.complete
+          ? img.decode().catch(() => {})
+          : new Promise<void>(resolve => {
+              img.onload = () => img.decode().catch(() => {}).finally(resolve)
+              img.onerror = () => resolve()
+            }),
+      ),
+    )
 
     const pdf = new jsPDF({
       orientation: 'p',
@@ -619,18 +634,27 @@ export async function buildDJPPdf(djp: DJPDetail): Promise<jsPDF> {
 
     const pdfWidth = 210
     const pdfHeight = 297
+    const renderScale = 2
 
     const pageElements = [
       container.querySelector('#djp-pdf-page-1') as HTMLElement,
       container.querySelector('#djp-pdf-page-2') as HTMLElement,
       container.querySelector('#djp-pdf-page-3') as HTMLElement,
+      container.querySelector('#djp-pdf-page-4') as HTMLElement,
     ].filter(Boolean)
 
     let isFirstPage = true
 
     for (const pageEl of pageElements) {
+      // Collect row/block bottom boundaries in canvas pixel coordinates to avoid slicing through table rows
+      const pageRect = pageEl.getBoundingClientRect()
+      const breakPoints = Array.from(pageEl.querySelectorAll('tr'))
+        .map(el => Math.round((el.getBoundingClientRect().bottom - pageRect.top) * renderScale))
+        .filter(y => y > 0)
+        .sort((a, b) => a - b)
+
       const canvas = await html2canvas(pageEl, {
-        scale: 2,
+        scale: renderScale,
         useCORS: true,
         logging: false,
         backgroundColor: '#ffffff',
@@ -650,8 +674,18 @@ export async function buildDJPPdf(djp: DJPDetail): Promise<jsPDF> {
       } else {
         // Multi-page slice if content overflows standard page height (e.g. extensive activities list)
         let currentY = 0
-        while (currentY < canvas.height) {
-          const currentChunkHeight = Math.min(pageCanvasHeight, canvas.height - currentY)
+        while (currentY < canvas.height - 20) {
+          const remaining = canvas.height - currentY
+          let currentChunkHeight = Math.min(pageCanvasHeight, remaining)
+
+          if (remaining > pageCanvasHeight) {
+            const maxY = currentY + pageCanvasHeight
+            const safeBreak = breakPoints.filter(y => y > currentY + 40 && y <= maxY).pop()
+            if (safeBreak !== undefined) {
+              currentChunkHeight = safeBreak - currentY
+            }
+          }
+
           const sliceCanvas = document.createElement('canvas')
           sliceCanvas.width = canvas.width
           sliceCanvas.height = pageCanvasHeight
@@ -673,7 +707,7 @@ export async function buildDJPPdf(djp: DJPDetail): Promise<jsPDF> {
           pdf.addImage(sliceImgData, 'JPEG', 0, 0, pdfWidth, pdfHeight)
           isFirstPage = false
 
-          currentY += pageCanvasHeight
+          currentY += currentChunkHeight
         }
       }
     }
@@ -687,7 +721,7 @@ export async function buildDJPPdf(djp: DJPDetail): Promise<jsPDF> {
 // Download a single DJP PDF with filename matching job title
 export async function downloadSingleDJPPdf(djp: DJPDetail): Promise<void> {
   const pdf = await buildDJPPdf(djp)
-  const filename = `${sanitizeJobTitleFilename(djp.job_title)}.pdf`
+  const filename = `Distinct Job Profile - ${sanitizeJobTitleFilename(djp.job_title)}.pdf`
   pdf.save(filename)
 }
 
@@ -720,7 +754,8 @@ export async function batchDownloadDJPPdfs(
 
       const detail: DJPDetail = json.data
       const pdf = await buildDJPPdf(detail)
-      const filename = `${sanitizeJobTitleFilename(detail.job_title || item.job_title)}.pdf`
+      const baseName = `Distinct Job Profile - ${sanitizeJobTitleFilename(detail.job_title || item.job_title)}`
+      const filename = `${baseName}.pdf`
 
       if (options.mode === 'zip' && zip) {
         const arrayBuffer = pdf.output('arraybuffer')
@@ -728,7 +763,7 @@ export async function batchDownloadDJPPdfs(
         let uniqueName = filename
         let dupCounter = 1
         while (zip.file(uniqueName)) {
-          uniqueName = `${sanitizeJobTitleFilename(detail.job_title || item.job_title)} (${dupCounter++}).pdf`
+          uniqueName = `${baseName} (${dupCounter++}).pdf`
         }
         zip.file(uniqueName, arrayBuffer)
       } else {

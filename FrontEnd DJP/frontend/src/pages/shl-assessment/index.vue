@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useUserScope } from '@/composables/useUserScope'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8088'
@@ -165,9 +166,12 @@ const fetchData = async () => {
     const res = await fetch(`${API_BASE}/api/shl/list?${params.toString()}`)
     const json = await res.json()
     if (json.success && json.data) {
-      listData.value = json.data.data || []
-      totalEntries.value = json.data.total || 0
-      totalPages.value = json.data.total_pages || 1
+      const { matchesUserNip, isSdmOrAdmin } = useUserScope()
+      const rows = json.data.data || []
+      const scopedRows = isSdmOrAdmin.value ? rows : rows.filter((r: any) => matchesUserNip(r.nip))
+      listData.value = scopedRows
+      totalEntries.value = isSdmOrAdmin.value ? (json.data.total || 0) : scopedRows.length
+      totalPages.value = isSdmOrAdmin.value ? (json.data.total_pages || 1) : 1
     }
   } catch (err) {
     showToast('Gagal memuat data SHL', 'error')

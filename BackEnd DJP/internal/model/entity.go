@@ -201,13 +201,33 @@ func (MstUserLogin) TableName() string {
 	return "mst_user_login"
 }
 
+// AppAccessLog records user login/access history for superadmin monitoring
+type AppAccessLog struct {
+	ID         int       `gorm:"primaryKey;autoIncrement;column:id" json:"id"`
+	UserID     int       `gorm:"column:user_id" json:"user_id"`
+	Username   string    `gorm:"column:username;size:150" json:"username"`
+	FullName   string    `gorm:"column:full_name;size:255" json:"full_name"`
+	Email      string    `gorm:"column:email;size:255" json:"email"`
+	RoleName   string    `gorm:"column:role_name;size:100" json:"role_name"`
+	Divisi     string    `gorm:"column:divisi;size:255" json:"divisi"`
+	IPAddress  string    `gorm:"column:ip_address;size:100" json:"ip_address"`
+	UserAgent  string    `gorm:"column:user_agent;type:text" json:"user_agent"`
+	Status     string    `gorm:"column:status;size:50" json:"status"`
+	AccessedAt time.Time `gorm:"column:accessed_at" json:"accessed_at"`
+}
+
+func (AppAccessLog) TableName() string {
+	return "app_access_logs"
+}
+
 // Master Kamus Kompetensi
 type MstKompetensi struct {
 	ID        int       `gorm:"primaryKey;column:id" json:"id"`
 	Kode      string    `gorm:"column:kode" json:"kode"`
 	Nama      string    `gorm:"column:nama" json:"nama"`
-	Kategori  string    `gorm:"column:kategori" json:"kategori"`
-	Urutan    int       `gorm:"column:urutan" json:"urutan"`
+	Kategori           string    `gorm:"column:kategori" json:"kategori"`
+	DefinisiKompetensi string    `gorm:"column:definisi_kompetensi" json:"definisi_kompetensi"`
+	Urutan             int       `gorm:"column:urutan" json:"urutan"`
 	CreatedAt time.Time `gorm:"column:created_at" json:"created_at"`
 }
 

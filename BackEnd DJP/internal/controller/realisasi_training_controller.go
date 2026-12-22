@@ -166,3 +166,40 @@ func (c *PegawaiController) DeleteRealisasiTraining(w http.ResponseWriter, r *ht
 	json.NewEncoder(w).Encode(response.Success("Berhasil menghapus realisasi training", nil))
 }
 // coded by: Hita Pradipta Heroestyo
+
+// GetPlafonTrainingList handles GET /api/realisasi-training/plafon
+func (c *PegawaiController) GetPlafonTrainingList(w http.ResponseWriter, r *http.Request) {
+	enableCORS(w)
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	list, err := c.service.GetPlafonTrainingList()
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "message": err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "data": list})
+}
+
+// GetAsesmenActualByEmployee handles GET /api/asesmen-kompetensi/by-employee?nama=...
+func (c *PegawaiController) GetAsesmenActualByEmployee(w http.ResponseWriter, r *http.Request) {
+	enableCORS(w)
+	if r.Method == "OPTIONS" {
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+	nama := r.URL.Query().Get("nama")
+	list, err := c.service.GetAsesmenActualByEmployee(nama)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "message": err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]interface{}{"success": true, "data": list})
+}

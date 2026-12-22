@@ -251,3 +251,25 @@ func ParseRealisasiFromMap(body map[string]interface{}) (*model.RealisasiTrainin
 	return rec, nil
 }
 // coded by: Hita Pradipta Heroestyo
+
+func (s *PegawaiService) GetPlafonTrainingList() ([]model.PlafonTraining, error) {
+	var list []model.PlafonTraining
+	err := s.DBs.DB.Order("tahun_anggaran DESC, divisi ASC").Find(&list).Error
+	return list, err
+}
+
+type AsesmenActualItem struct {
+	KodeKompetensi string   `json:"kode_kompetensi"`
+	NamaKompetensi string   `json:"nama_kompetensi"`
+	LevelAktual    *float64 `json:"level_aktual"`
+}
+
+func (s *PegawaiService) GetAsesmenActualByEmployee(nama string) ([]AsesmenActualItem, error) {
+	var list []AsesmenActualItem
+	err := s.DBs.DB.Table("public.asesmen_kompetensi").
+		Select("kode_kompetensi, nama_kompetensi, level_aktual").
+		Where("LOWER(TRIM(nama_pegawai)) = LOWER(TRIM(?)) AND level_aktual IS NOT NULL", nama).
+		Order("periode DESC").
+		Scan(&list).Error
+	return list, err
+}

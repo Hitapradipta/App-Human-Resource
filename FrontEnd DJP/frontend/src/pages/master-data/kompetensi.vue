@@ -6,6 +6,7 @@ interface KompetensiItem {
   kode: string
   nama: string
   kategori: string
+  definisi_kompetensi?: string
   urutan: number
   created_at?: string
 }
@@ -44,6 +45,7 @@ const formData = reactive({
   kode: '',
   nama: '',
   kategori: 'KOMPETENSI INTI (SOFT)',
+  definisi_kompetensi: '',
   urutan: 1,
 })
 
@@ -139,6 +141,7 @@ const openAddModal = () => {
   formData.kode = ''
   formData.nama = ''
   formData.kategori = categories.value.length > 0 ? categories.value[0] : 'KOMPETENSI INTI (SOFT)'
+  formData.definisi_kompetensi = ''
   formData.urutan = totalEntries.value + 1
 
   isModalVisible.value = true
@@ -151,6 +154,7 @@ const openEditModal = (item: KompetensiItem) => {
   formData.kode = item.kode
   formData.nama = item.nama
   formData.kategori = item.kategori || ''
+  formData.definisi_kompetensi = item.definisi_kompetensi || ''
   formData.urutan = item.urutan || 1
 
   isModalVisible.value = true
@@ -179,6 +183,7 @@ const saveItem = async () => {
       kode: formData.kode.trim(),
       nama: formData.nama.trim(),
       kategori: formData.kategori.trim(),
+      definisi_kompetensi: (formData.definisi_kompetensi || '').trim(),
       urutan: Number(formData.urutan) || 1,
     }
 
@@ -345,6 +350,9 @@ onMounted(() => {
             <th class="text-uppercase text-caption font-weight-bold">
               Kategori
             </th>
+            <th class="text-uppercase text-caption font-weight-bold">
+              Definisi Kompetensi
+            </th>
             <th class="text-uppercase text-caption font-weight-bold text-center" style="width: 120px;">
               Aksi
             </th>
@@ -353,14 +361,14 @@ onMounted(() => {
 
         <tbody>
           <tr v-if="isLoading">
-            <td colspan="5" class="text-center py-6">
+            <td colspan="6" class="text-center py-6">
               <VProgressCircular indeterminate color="primary" class="mr-2" />
               <span class="text-body-2">Memuat data kompetensi dari database...</span>
             </td>
           </tr>
 
           <tr v-else-if="listData.length === 0">
-            <td colspan="5" class="text-center py-6 text-medium-emphasis">
+            <td colspan="6" class="text-center py-6 text-medium-emphasis">
               <VIcon icon="tabler-folder-off" size="32" class="mb-1 d-block mx-auto text-disabled" />
               Tidak ada data kompetensi yang ditemukan.
             </td>
@@ -401,6 +409,12 @@ onMounted(() => {
               >
                 {{ item.kategori }}
               </VChip>
+            </td>
+
+            <td style="min-width: 280px; max-width: 420px; white-space: normal; word-break: break-word; line-height: 1.45; padding-top: 10px; padding-bottom: 10px;">
+              <span class="text-body-2 text-medium-emphasis">
+                {{ item.definisi_kompetensi || '-' }}
+              </span>
             </td>
 
             <td class="text-center">
@@ -548,6 +562,22 @@ onMounted(() => {
                 density="compact"
                 variant="outlined"
                 placeholder="Pilih atau ketik kategori baru..."
+                hide-details
+              />
+            </VCol>
+
+            <!-- Definisi Kompetensi -->
+            <VCol cols="12">
+              <label class="text-caption font-weight-bold text-high-emphasis mb-1 d-block">
+                Definisi Kompetensi
+              </label>
+              <VTextarea
+                v-model="formData.definisi_kompetensi"
+                placeholder="Masukkan definisi kompetensi..."
+                density="compact"
+                variant="outlined"
+                rows="3"
+                auto-grow
                 hide-details
               />
             </VCol>

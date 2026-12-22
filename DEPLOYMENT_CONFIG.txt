@@ -1,0 +1,66 @@
+====================================================================
+PANDUAN & KONFIGURASI DEPLOYMENT PRODUCTION - APP DJP
+Repository: https://github.com/Hitapradipta/App-Human-Resource.git
+====================================================================
+
+--------------------------------------------------------------------
+1. ISI FILE .env (Salin ke file .env di root folder project server)
+--------------------------------------------------------------------
+# Database Configuration
+DB_HOST=db
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=ISI_PASSWORD_DB_YANG_KUAT_DISINI
+DB_NAME=djp_db
+DB_MST_SO_NAME=mst_so
+DB_SSLMODE=disable
+
+# Backend Server & Auth
+PORT=8088
+GIN_MODE=release
+JWT_SECRET=ISI_RANDOM_SECRET_MINIMAL_32_KARAKTER_DISINI
+ALLOWED_ORIGINS=https://DOMAIN_ANDA.COM
+
+# Domain & SSL/TLS
+DOMAIN=DOMAIN_ANDA.COM
+CERTBOT_EMAIL=email_anda@DOMAIN_ANDA.COM
+
+
+--------------------------------------------------------------------
+2. GITHUB SECRETS (Buka: https://github.com/Hitapradipta/App-Human-Resource/settings/secrets/actions)
+--------------------------------------------------------------------
+Tambahkan 4 Repository Secrets berikut di GitHub:
+
+- VPS_HOST     : IP Public server/VPS Anda (contoh: 103.xxx.xxx.xxx)
+- VPS_USER     : Username SSH server Anda (contoh: root atau ubuntu)
+- VPS_SSH_KEY  : Isi private key SSH (~/.ssh/id_ed25519 atau id_rsa)
+- APP_DIR      : Path folder project di server (contoh: /var/www/App-Human-Resource)
+
+
+--------------------------------------------------------------------
+3. SETUP SERVER & SSL/TLS (Jalankan di terminal server/VPS Anda)
+--------------------------------------------------------------------
+# A. Clone repository & masuk ke folder project
+git clone https://github.com/Hitapradipta/App-Human-Resource.git
+cd App-Human-Resource
+
+# B. Buat file .env dari bagian 1 di atas
+nano .env
+
+# C. Generate sertifikat SSL Let's Encrypt pertama kali (pastikan domain sudah mengarah ke IP server)
+mkdir -p deploy/certbot/conf deploy/certbot/www
+docker run --rm -p 80:80 \
+  -v "$(pwd)/deploy/certbot/conf:/etc/letsencrypt" \
+  -v "$(pwd)/deploy/certbot/www:/var/www/certbot" \
+  certbot/certbot certonly --standalone \
+  --preferred-challenges http \
+  --cert-name app \
+  -d DOMAIN_ANDA.COM \
+  --email email_anda@DOMAIN_ANDA.COM \
+  --agree-tos --no-eff-email
+
+# D. Jalankan seluruh container production (DB, Backend, Frontend, Reverse Proxy, Certbot)
+docker compose up -d --build
+
+# E. Cek status container
+docker compose ps

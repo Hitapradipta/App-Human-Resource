@@ -2665,7 +2665,10 @@ type AdminUserListItem struct {
 
 // GetAdminUsers returns paginated/filtered list of users from mst_user_login
 func (s *PegawaiService) GetAdminUsers(search, status string, page, limit int) (map[string]interface{}, error) {
-	db := s.DBs.DB
+	db := s.DBs.DBMstSO
+	if db == nil {
+		db = s.DBs.DB
+	}
 	if db == nil {
 		return nil, fmt.Errorf("koneksi database tidak tersedia")
 	}
@@ -2715,8 +2718,7 @@ func (s *PegawaiService) GetAdminUsers(search, status string, page, limit int) (
 
 // ToggleUserStatus updates login status (ACTIVE vs INACTIVE)
 func (s *PegawaiService) ToggleUserStatus(id int, status string) error {
-	db := s.DBs.DB
-	if db == nil {
+	if s.DBs.DBMstSO == nil && s.DBs.DB == nil {
 		return fmt.Errorf("koneksi database tidak tersedia")
 	}
 
@@ -2725,7 +2727,16 @@ func (s *PegawaiService) ToggleUserStatus(id int, status string) error {
 		return fmt.Errorf("status harus 'ACTIVE' atau 'INACTIVE'")
 	}
 
-	return db.Table("mst_user_login").Where("id = ?", id).Update("status", status).Error
+	var lastErr error
+	if s.DBs.DBMstSO != nil {
+		if err := s.DBs.DBMstSO.Table("mst_user_login").Where("id = ?", id).Update("status", status).Error; err != nil {
+			lastErr = err
+		}
+	}
+	if s.DBs.DB != nil {
+		_ = s.DBs.DB.Table("mst_user_login").Where("id = ?", id).Update("status", status).Error
+	}
+	return lastErr
 }
 
 // ValidatePasswordStrength enforces minimum 12 characters, at least 1 number, and at least 1 special character
@@ -3077,5 +3088,62 @@ func (s *PegawaiService) SaveUserPermissions(userID int, menus []string, updated
 		"updated_at":    time.Now(),
 		"updated_by":    updatedBy,
 	}).Error
+}
+
+func (s *PegawaiService) getAccessLogDB() *gorm.DB {
+	if s.DBs.DB != nil {
+		return s.DBs.DB
+	}
+	return s.DBs.DBMstSO
+}
+
+// EnsureAccessLogTable ensures the app_access_logs table exists
+func (s *PegawaiService) EnsureAccessLogTable() error {
+	db := s.getAccessLogDB()
+	if db == nil {
+		return fmt.Errorf("database tidak terhubung")
+	}
+	return db.AutoMigrate(&model.AppAccessLog{})
+}
+
+// RecordAccessLog saves a login/access event to app_access_logs
+func (s *PegawaiService) RecordAccessLog(entry model.AppAccessLog) {
+	db := s.getAccessLogDB()
+	if db == nil {
+		return
+	}
+	if entry.AccessedAt.IsZero() {
+		entry.AccessedAt = time.Now()
+	}
+	_ = db.Create(&entry).Error
+}
+
+// GetAccessLogs returns access logs ordered by most recent first
+func (s *PegawaiService) GetAccessLogs(search string, status string, limit int) ([]model.AppAccessLog, error) {
+	db := s.getAccessLogDB()
+	if db == nil {
+		return nil, fmt.Errorf("database tidak terhubung")
+	}
+	if limit <= 0 || limit > 500 {
+		limit = 200
+	}
+
+	query := db.Model(&model.AppAccessLog{})
+	if s := strings.TrimSpace(search); s != "" {
+		like := "%" + strings.ToLower(s) + "%"
+		query = query.Where(
+			"LOWER(username) LIKE ? OR LOWER(full_name) LIKE ? OR LOWER(email) LIKE ? OR LOWER(ip_address) LIKE ?",
+			like, like, like, like,
+		)
+	}
+	if st := strings.ToUpper(strings.TrimSpace(status)); st != "" && st != "ALL" {
+		query = query.Where("UPPER(status) = ?", st)
+	}
+
+	var logs []model.AppAccessLog
+	if err := query.Order("accessed_at DESC, id DESC").Limit(limit).Find(&logs).Error; err != nil {
+		return nil, err
+	}
+	return logs, nil
 }
 // coded by: Hita Pradipta Heroestyo

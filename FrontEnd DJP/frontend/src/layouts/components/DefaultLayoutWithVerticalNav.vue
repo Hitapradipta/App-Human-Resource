@@ -104,6 +104,15 @@ onMounted(() => {
   fetchCustomPermissions()
 })
 
+const isSuperAdmin = computed(() => {
+  if (!parsedUser.value) return false
+  const role = String(parsedUser.value.role || '').toLowerCase()
+  const roleId = Number(parsedUser.value.role_id)
+  const username = String(parsedUser.value.username || '').toLowerCase()
+
+  return roleId === 1 || role.includes('super admin') || username === 'superadmin' || username === 'admin'
+})
+
 const isSdmOrAdmin = computed(() => {
   if (!parsedUser.value) return false
   const role = String(parsedUser.value.role || '').toLowerCase()
@@ -138,9 +147,22 @@ const navItems = computed(() => {
         if (!isMenuAllowed('realisasi-training', false)) return null
       }
 
-      // Manajemen Akses User only for Super Admin and SDM
-      if (item.title === 'Manajemen Akses User') {
-        if (!isMenuAllowed('user-access-management', false)) return null
+      // ADMIN menu: filter children by role (Manajemen Akses User for Super Admin & SDM, Log History only for Super Admin)
+      if (item.title === 'ADMIN' && item.children) {
+        const filteredAdminChildren = item.children.filter(child => {
+          if (child.title === 'Manajemen Akses User') {
+            return isMenuAllowed('user-access-management', false)
+          }
+          if (child.title === 'Log History' || child.title === 'Data Karyawan') {
+            return isSuperAdmin.value
+          }
+          return true
+        })
+        if (filteredAdminChildren.length === 0) return null
+        return {
+          ...item,
+          children: filteredAdminChildren,
+        }
       }
 
       // 2. If item is 'DJP'

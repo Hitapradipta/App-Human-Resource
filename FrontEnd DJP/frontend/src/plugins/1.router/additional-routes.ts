@@ -5,7 +5,7 @@ export const redirects: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'index',
-    redirect: () => ({ name: 'master-data-tanggung-jawab-utama' }),
+    redirect: () => ({ name: 'master-data-struktur-organisasi' }),
   },
 ]
 
