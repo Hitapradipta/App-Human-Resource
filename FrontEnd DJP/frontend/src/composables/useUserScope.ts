@@ -21,8 +21,15 @@ export function useUserScope() {
     return roleId === 1 || role.includes('super admin') || username === 'superadmin' || username === 'admin'
   })
 
+  const isSdm = computed(() => {
+    if (!parsedUser.value) return false
+    const divisi = String(parsedUser.value.divisi || '').toLowerCase()
+
+    return divisi.includes('sumber daya manusia') || divisi.includes('sdm')
+  })
+
   const isSdmOrAdmin = computed(() => {
-    return isSuperAdmin.value
+    return isSuperAdmin.value || isSdm.value
   })
 
   const matchesUserNip = (itemNip?: string | number | null) => {
@@ -36,6 +43,7 @@ export function useUserScope() {
     parsedUser,
     userNip,
     isSuperAdmin,
+    isSdm,
     isSdmOrAdmin,
     matchesUserNip,
   }
