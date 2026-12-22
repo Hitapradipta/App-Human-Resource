@@ -22,11 +22,7 @@ export function useUserScope() {
   })
 
   const isSdmOrAdmin = computed(() => {
-    if (isSuperAdmin.value) return true
-    if (!parsedUser.value) return false
-    const divisi = String(parsedUser.value.divisi || '').toLowerCase()
-
-    return divisi.includes('sumber daya manusia') || divisi.includes('sdm')
+    return isSuperAdmin.value
   })
 
   const matchesUserNip = (itemNip?: string | number | null) => {
