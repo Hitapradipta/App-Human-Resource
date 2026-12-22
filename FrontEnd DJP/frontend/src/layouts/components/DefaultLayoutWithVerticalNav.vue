@@ -113,6 +113,12 @@ const isSuperAdmin = computed(() => {
   return roleId === 1 || role.includes('super admin') || username === 'superadmin' || username === 'admin'
 })
 
+const isSdm = computed(() => {
+  if (!parsedUser.value) return false
+  const divisi = String(parsedUser.value.divisi || '').toLowerCase()
+  return divisi.includes('sumber daya manusia') || divisi.includes('sdm')
+})
+
 const isSdmOrAdmin = computed(() => {
   return isSuperAdmin.value
 })
@@ -132,7 +138,7 @@ const navItems = computed(() => {
     .map(item => {
       // 1. If section / item is 'Realisasi & Training'
       if (item.title === 'Realisasi & Training') {
-        if (!isMenuAllowed('realisasi-training', false)) return null
+        if (!isSdm.value && !isMenuAllowed('realisasi-training', false)) return null
       }
 
       // ADMIN menu: filter children by role (Manajemen Akses User for Super Admin & SDM, Log History only for Super Admin)
