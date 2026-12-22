@@ -114,19 +114,7 @@ const isSuperAdmin = computed(() => {
 })
 
 const isSdmOrAdmin = computed(() => {
-  if (!parsedUser.value) return false
-  const role = String(parsedUser.value.role || '').toLowerCase()
-  const roleId = Number(parsedUser.value.role_id)
-  const username = String(parsedUser.value.username || '').toLowerCase()
-  const divisi = String(parsedUser.value.divisi || '').toLowerCase()
-
-  if (roleId === 1 || role.includes('super admin') || username === 'superadmin' || username === 'admin') {
-    return true
-  }
-  if (divisi.includes('sumber daya manusia') || divisi.includes('sdm')) {
-    return true
-  }
-  return false
+  return isSuperAdmin.value
 })
 
 const isMenuAllowed = (code: string, fallbackDefault: boolean) => {
