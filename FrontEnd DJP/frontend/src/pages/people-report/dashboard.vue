@@ -157,7 +157,6 @@ const isAdmin = computed(() => {
   const role = String(currentUser.value.role || '').toLowerCase()
   const username = String(currentUser.value.username || '').toLowerCase()
   const roleId = Number(currentUser.value.role_id || currentUser.value.roles_id || 0)
-  const divisi = String(currentUser.value.divisi || '').toLowerCase()
 
   return (
     roleId === 1 ||
@@ -166,9 +165,7 @@ const isAdmin = computed(() => {
     username === 'evaluator.sdm' ||
     role.includes('super admin') ||
     role.includes('admin') ||
-    role.includes('evaluator sdm') ||
-    divisi.includes('sumber daya manusia') ||
-    divisi.includes('sdm')
+    role.includes('evaluator sdm')
   )
 })
 
